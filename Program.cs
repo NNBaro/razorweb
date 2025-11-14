@@ -29,3 +29,9 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
+
+/* 
+ CREATE, READ, UPDATE, DELETE (CRUD)
+
+ dotnet aspnet-codegenerator razorpage -m razorweb.Models.Article -dc razorweb.Models.MyBlogContext -udl -outDir Pages/Blog --referenceScriptLibraries
+*/

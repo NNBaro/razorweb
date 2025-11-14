@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace razorweb.Models
 {
+    // razorweb.Models.MyBlogContext
     public class MyBlogContext : DbContext
     {
         public MyBlogContext(DbContextOptions<MyBlogContext> options) : base(options)
