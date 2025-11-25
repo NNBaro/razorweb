@@ -49,8 +49,16 @@ builder.Services.Configure<IdentityOptions>(options =>
     // SignIn settings
     options.SignIn.RequireConfirmedEmail = true; // Yêu cầu xác nhận email
     options.SignIn.RequireConfirmedPhoneNumber = false; // Yêu cầu xác nhận số điện thoại
+    options.SignIn.RequireConfirmedAccount = true; // Yêu cầu xác nhận tài khoản
 });
-    
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/login/";
+    options.LogoutPath = "/logout/";
+    options.AccessDeniedPath = "/khongduoctruycap.html";
+}); 
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
