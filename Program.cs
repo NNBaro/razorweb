@@ -1,13 +1,56 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using razorweb.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOptions();
+builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
+builder.Services.AddSingleton<IEmailSender, SendMailService>();
 
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.AddDbContext<MyBlogContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("MyBlogContext")));  
 
+
+// Identity
+builder.Services.AddIdentity<AppUser, IdentityRole>()
+    .AddEntityFrameworkStores<MyBlogContext>()
+    .AddDefaultTokenProviders();
+
+// builder.Services.AddDefaultIdentity<AppUser>()
+//     .AddEntityFrameworkStores<MyBlogContext>()
+//     .AddDefaultTokenProviders()
+//     .AddDefaultUI();
+
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    // Password settings
+    options.Password.RequireDigit = true; // Số
+    options.Password.RequireLowercase = true; // Chữ thường
+    options.Password.RequireNonAlphanumeric = false; // Ký tự đặc biệt
+    options.Password.RequireUppercase = true; // Chữ hoa
+    options.Password.RequiredLength = 6; // Độ dài tối thiểu
+    options.Password.RequiredUniqueChars = 1; // Số ký tự khác nhau
+
+    // Lockout settings
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);  // Thời gian khóa
+    options.Lockout.MaxFailedAccessAttempts = 5; // Số lần đăng nhập thất bại tối đa
+    options.Lockout.AllowedForNewUsers = true; // Cho phép khóa tài khoản mới
+
+    // User settings
+    options.User.AllowedUserNameCharacters =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
+    options.User.RequireUniqueEmail = true; // Email phải duy nhất
+
+    // SignIn settings
+    options.SignIn.RequireConfirmedEmail = true; // Yêu cầu xác nhận email
+    options.SignIn.RequireConfirmedPhoneNumber = false; // Yêu cầu xác nhận số điện thoại
+});
+    
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -22,11 +65,13 @@ app.UseHttpsRedirection();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorPages()
    .WithStaticAssets();
+
 
 app.Run();
 
@@ -34,4 +79,18 @@ app.Run();
  CREATE, READ, UPDATE, DELETE (CRUD)
 
  dotnet aspnet-codegenerator razorpage -m razorweb.Models.Article -dc razorweb.Models.MyBlogContext -udl -outDir Pages/Blog --referenceScriptLibraries
-*/
+ 
+ Identity: 
+    - Authentication: Xác định danh tính -> Login, Register, Logout
+    - Authorization: Xác định quyền truy cập -> Role, Policy
+    - Quản lý người dùng: User Management
+    - Quản lý vai trò: Role Management
+
+ /Identity/Account/Login
+ /Identity/Account/Manage
+
+
+
+ dotnet aspnet-codegenerator identity -dc razorweb.Models.MyBlogContext 
+
+ */
