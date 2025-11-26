@@ -38,7 +38,7 @@ builder.Services.Configure<IdentityOptions>(options =>
 
     // Lockout settings
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);  // Thời gian khóa
-    options.Lockout.MaxFailedAccessAttempts = 5; // Số lần đăng nhập thất bại tối đa
+    options.Lockout.MaxFailedAccessAttempts = 3; // Số lần đăng nhập thất bại tối đa
     options.Lockout.AllowedForNewUsers = true; // Cho phép khóa tài khoản mới
 
     // User settings
