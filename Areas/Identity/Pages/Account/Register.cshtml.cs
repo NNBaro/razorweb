@@ -111,6 +111,11 @@ namespace razorweb.Areas.Identity.Pages.Account
         {
             ReturnUrl = returnUrl;
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+            // foreach (var provder in ExternalLogins)
+            // {
+            //     _logger.LogInformation(provder.Name);
+            //     // Console.WriteLine($"Scheme: {provder.Name}, DisplayName: {provder.DisplayName}");
+            // }
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)

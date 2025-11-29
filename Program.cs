@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.CodeAnalysis.Options;
 using Microsoft.EntityFrameworkCore;
 using razorweb.Models;
 
@@ -59,6 +60,27 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/khongduoctruycap.html";
 }); 
 
+builder.Services.AddAuthentication()
+    .AddGoogle(options =>
+    {
+        var googleConfig = builder.Configuration.GetSection("Authentication:Google");
+        options.ClientId = googleConfig["ClientId"] ?? "";
+        options.ClientSecret = googleConfig["ClientSecret"] ?? "";
+        // http://localhost:5052/signin-google
+        options.CallbackPath = "/dang-nhap-tu-google";
+    })
+    .AddFacebook(Options =>
+    {
+        var facebookConfig = builder.Configuration.GetSection("Authentication:Facebook");
+        Options.AppId = facebookConfig["AppId"] ?? "";
+        Options.AppSecret = facebookConfig["AppSecret"] ?? "";
+        // http://localhost:5052/signin-facebook
+        Options.CallbackPath = "/dang-nhap-tu-facebook";
+    })
+    // .AddTwitter()
+    // .AddMicrosoftAccount()
+    ;
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -100,5 +122,9 @@ app.Run();
 
 
  dotnet aspnet-codegenerator identity -dc razorweb.Models.MyBlogContext 
+
+
+ CallbackPath: 
+ http://localhost:5052/dang-nhap-tu-google
 
  */

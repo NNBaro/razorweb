@@ -102,13 +102,14 @@ namespace razorweb.Areas.Identity.Pages.Account
             returnUrl = returnUrl ?? Url.Content("~/");
             if (remoteError != null)
             {
-                ErrorMessage = $"Error from external provider: {remoteError}";
+                ErrorMessage = $"Lỗi từ dịch vụ ngoài: {remoteError}";
                 return RedirectToPage("./Login", new { ReturnUrl = returnUrl });
             }
+            
             var info = await _signInManager.GetExternalLoginInfoAsync();
             if (info == null)
             {
-                ErrorMessage = "Error loading external login information.";
+                ErrorMessage = "Không tải được thông tin đăng nhập từ nhà cung cấp bên ngoài.";
                 return RedirectToPage("./Login", new { ReturnUrl = returnUrl });
             }
 
@@ -116,6 +117,7 @@ namespace razorweb.Areas.Identity.Pages.Account
             var result = await _signInManager.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
             if (result.Succeeded)
             {
+                // Account: LoginProvider
                 _logger.LogInformation("{Name} logged in with {LoginProvider} provider.", info.Principal.Identity.Name, info.LoginProvider);
                 return LocalRedirect(returnUrl);
             }
@@ -125,7 +127,8 @@ namespace razorweb.Areas.Identity.Pages.Account
             }
             else
             {
-                // If the user does not have an account, then ask the user to create an account.
+                // - Có tài khoản, chưa liên kết => Liên kết tài khoản với dịch vụ ngoài
+                // - chưa có tài khoản => Tạo tài khoản, liên kết, đăng nhập
                 ReturnUrl = returnUrl;
                 ProviderDisplayName = info.ProviderDisplayName;
                 if (info.Principal.HasClaim(c => c.Type == ClaimTypes.Email))
@@ -146,12 +149,90 @@ namespace razorweb.Areas.Identity.Pages.Account
             var info = await _signInManager.GetExternalLoginInfoAsync();
             if (info == null)
             {
-                ErrorMessage = "Error loading external login information during confirmation.";
+                ErrorMessage = "Lỗi lấy thông tin từ dịch vụ ngoài.";
                 return RedirectToPage("./Login", new { ReturnUrl = returnUrl });
             }
 
             if (ModelState.IsValid)
             {
+
+                // Input.Email
+                var registeredUser = await _userManager.FindByEmailAsync(Input.Email);
+                
+                string externalEmail = null;
+                AppUser externalEmailUser = null;
+
+                // Claim ~ đặc tính mô tả một đối tượng 
+                if(info.Principal.HasClaim(c => c.Type == ClaimTypes.Email))
+                {
+                    externalEmail = info.Principal.FindFirstValue(ClaimTypes.Email);
+                }
+
+                if (externalEmail != null)
+                {
+                    externalEmailUser = await _userManager.FindByEmailAsync(externalEmail);
+                }
+
+                if ((registeredUser != null) && (externalEmailUser != null))
+                {
+                    // externalEmail == Input.Email                  
+                    if(registeredUser.Id == externalEmailUser.Id)
+                    {
+
+                        // Liên kết tài khoản và tiến hành đăng nhập
+                        var resultLink = await _userManager.AddLoginAsync(registeredUser,info);
+                        if (resultLink.Succeeded)
+                        {
+                            await _signInManager.SignInAsync(registeredUser,isPersistent:false);
+                            return LocalRedirect(returnUrl); 
+                        }
+                    }
+                    else
+                    {
+                        // registeredUser = externalEmailUser (externalEmail != Input.Email )
+                        /* 
+                            info =>  user1 (mail1@abc.com)
+                                 =>  user2 (mail2@abc.com)
+                        */
+
+                        ModelState.AddModelError(string.Empty, "Không liên kết được tài khoản, Hãy dùng Email khác.");
+                        return Page();
+                    }
+                }
+
+                if((externalEmailUser!=null) && (registeredUser == null))
+                {
+                    ModelState.AddModelError(string.Empty, "Không hỗ trợ tạo tài khoản mới - có Email khác Email từ dịch vụ ngoài.");
+                    return Page();
+                }
+
+                if ((externalEmailUser == null) && (externalEmail == Input.Email))
+                {
+                    // chưa có tài khoản => Tạo tài khoản, tiến hành đăng nhập
+                    var newUser = new AppUser()
+                    {
+                        UserName = externalEmail,
+                        Email = externalEmail
+                    };
+
+                    var resultNewUser = await _userManager.CreateAsync(newUser);
+                    if (resultNewUser.Succeeded)
+                    {
+                        await _userManager.AddLoginAsync(newUser, info);
+                        var code = await _userManager.GenerateEmailConfirmationTokenAsync(newUser);
+                        await _userManager.ConfirmEmailAsync(newUser,code);
+
+                        await _signInManager.SignInAsync(newUser, isPersistent:false);
+                        return LocalRedirect(returnUrl);
+
+                    }
+                    else
+                    {
+                        ModelState.AddModelError(string.Empty, "Không tạo được tài khoản mới.");
+                        return Page();
+                    }
+                }
+
                 var user = CreateUser();
 
                 await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
