@@ -1,0 +1,27 @@
+﻿@page "/user/personal-data"
+@model PersonalDataModel
+@{
+    ViewData["Title"] = "Dữ liệu cá nhân";
+    ViewData["ActivePage"] = ManageNavPages.PersonalData;
+}
+
+<h3>@ViewData["Title"]</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <p>Bạn có thể tải dữ liệu hoặc xoá thông tin trên RazorWeb.</p>
+        <p>
+            <strong>Nếu xoá tài khoản thì không thể phục hồi.</strong>
+        </p>
+        <form id="download-data" asp-page="DownloadPersonalData" method="post">
+            <button class="btn btn-primary" type="submit">Tải dữ liệu</button>
+        </form>
+        <p class="mt-3">
+            <a id="delete" asp-page="DeletePersonalData" class="btn btn-danger">Xoá tài khoản</a>
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
