@@ -22,7 +22,7 @@ namespace razorweb.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "HomeAddress",
+                name: "HomeAdress",
                 table: "Users");
         }
     }

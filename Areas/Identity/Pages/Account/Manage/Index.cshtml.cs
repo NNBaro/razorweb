@@ -6,6 +6,7 @@ using System;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Encodings.Web;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -13,6 +14,7 @@ using razorweb.Models;
 
 namespace razorweb.Areas.Identity.Pages.Account.Manage
 {
+    [Authorize]
     public class IndexModel : PageModel
     {
         private readonly UserManager<AppUser> _userManager;
@@ -50,16 +52,53 @@ namespace razorweb.Areas.Identity.Pages.Account.Manage
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
-        public class InputModel
+        public class InputModel : IValidatableObject 
         {
             /// <summary>
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Phone]
-            [Display(Name = "Phone number")]
+            [Phone(ErrorMessage ="{0} số điện thoại không hợp lệ.")]
+            [Display(Name = "Số điện thoại")]
             public string PhoneNumber { get; set; }
+
+            [Display(Name = "Địa chỉ nhà")]
+            [StringLength(400)]
+            public string HomeAddress { get; set; }
+
+            [Display(Name = "Ngày sinh")]
+            [DataType(DataType.Date)]
+            public DateTime? BirthDate { get; set; }
+
+            public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+            {
+                if (BirthDate == null)
+                {
+                    yield break; // cho phép để trống
+                }
+
+                var today = DateTime.Today;
+
+                // Giới hạn tối thiểu 13 tuổi
+                var minDate = today.AddYears(-13);
+
+                var maxDate = today.AddYears(-100); // Giới hạn tối đa 100 tuổi
+
+                if (BirthDate > minDate)
+                {
+                    yield return new ValidationResult(
+                        $"Người dùng phải ít nhất 13 tuổi.",
+                        new[] { nameof(BirthDate) });
+                }
+                if (BirthDate < maxDate)
+                {
+                    yield return new ValidationResult(
+                        $"Ngày sinh không hợp lệ.",
+                        new[] { nameof(BirthDate) });
+                }
+            }
         }
+
 
         private async Task LoadAsync(AppUser user)
         {
@@ -70,7 +109,9 @@ namespace razorweb.Areas.Identity.Pages.Account.Manage
 
             Input = new InputModel
             {
-                PhoneNumber = phoneNumber
+                PhoneNumber = phoneNumber,
+                HomeAddress = user.HomeAddress,
+                BirthDate = user.BirthDate
             };
         }
 
@@ -100,7 +141,7 @@ namespace razorweb.Areas.Identity.Pages.Account.Manage
                 return Page();
             }
 
-            var phoneNumber = await _userManager.GetPhoneNumberAsync(user);
+            /* var phoneNumber = await _userManager.GetPhoneNumberAsync(user);
             if (Input.PhoneNumber != phoneNumber)
             {
                 var setPhoneResult = await _userManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
@@ -109,10 +150,17 @@ namespace razorweb.Areas.Identity.Pages.Account.Manage
                     StatusMessage = "Unexpected error when trying to set phone number.";
                     return RedirectToPage();
                 }
-            }
+            } */
+
+            user.PhoneNumber = Input.PhoneNumber;
+            user.HomeAddress = Input.HomeAddress;
+            user.BirthDate = Input.BirthDate;
+
+            await _userManager.UpdateAsync(user);
+           
 
             await _signInManager.RefreshSignInAsync(user);
-            StatusMessage = "Your profile has been updated";
+            StatusMessage = "Hồ sơ của bạn đã được cập nhật";
             return RedirectToPage();
         }
     }
